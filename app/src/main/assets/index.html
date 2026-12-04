@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#04342C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>تسبیحات حضرت زهرا</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:#04342C;color:#E1F5EE;font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
+main{width:100%;max-width:440px;min-height:100%;display:flex;flex-direction:column;padding:calc(24px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom))}
+header{text-align:center;margin-bottom:16px}
+h1{font-size:20px;font-weight:600;margin:0;color:#E1F5EE}
+.sub{font-size:13px;color:#9FE1CB;margin-top:3px}
+.bars{display:flex;gap:6px;margin-bottom:22px}
+.bars div{flex:1;height:6px;border-radius:3px;background:#085041;transition:background .3s}
+.bars .on{background:#5DCAA5}.bars .ok{background:#EF9F27}
+#dhikr{text-align:center;font-family:"Amiri","Scheherazade New","Noto Naskh Arabic",serif;font-size:clamp(38px,11vw,50px);line-height:1.6;color:#FAEEDA;min-height:80px}
+#fa{text-align:center;font-size:14px;color:#9FE1CB;margin-bottom:12px}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 0}
+#tap{all:unset;cursor:pointer;position:relative;width:min(72vw,280px);aspect-ratio:1;border-radius:50%;touch-action:manipulation}
+#tap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#tap:active .face{transform:scale(.97)}
+.face{transition:transform .08s;transform-origin:center}
+#ring{transition:stroke-dashoffset .2s}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+#num{font-size:clamp(58px,18vw,82px);font-weight:600;color:#FAEEDA;line-height:1}
+#of{font-size:15px;color:#9FE1CB;margin-top:8px}
+#msg{text-align:center;font-size:14px;color:#9FE1CB;min-height:22px;margin-bottom:12px}
+.row{display:flex;gap:10px}
+.row button{all:unset;cursor:pointer;flex:1;text-align:center;padding:13px 0;border-radius:12px;background:#085041;color:#E1F5EE;font-size:14px}
+.row button:active{background:#0F6E56}
+.row button:focus-visible,#tap:focus-visible{outline:2px solid #EF9F27;outline-offset:3px}
+#total{text-align:center;font-size:13px;color:#5DCAA5;margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>تسبیحات حضرت زهرا (س)</h1>
+    <div class="sub">پس از هر نماز</div>
+  </header>
+  <div class="bars" aria-hidden="true"><div id="s0"></div><div id="s1"></div><div id="s2"></div></div>
+  <div id="dhikr"></div>
+  <div id="fa"></div>
+  <div class="stage">
+    <button id="tap" aria-label="شمارش">
+      <svg viewBox="0 0 190 190" aria-hidden="true">
+        <g class="face">
+        <circle cx="95" cy="95" r="86" fill="#085041" stroke="#0F6E56" stroke-width="8"/>
+        <circle id="ring" cx="95" cy="95" r="86" fill="none" stroke="#EF9F27" stroke-width="8" stroke-linecap="round" stroke-dasharray="540.4" stroke-dashoffset="540.4"/>
+        </g>
+      </svg>
+      <div class="center"><div id="num">۰</div><div id="of"></div></div>
+    </button>
+  </div>
+  <div id="msg" aria-live="polite"></div>
+  <div class="row">
+    <button id="reset">از نو</button>
+    <button id="undo">یک قدم عقب</button>
+    <button id="vib">لرزش: روشن</button>
+  </div>
+  <div id="total"></div>
+</main>
+<script>
+const steps=[
+ {a:"اَللّهُ أَكْبَر",f:"الله اکبر",n:34},
+ {a:"اَلْحَمْدُ لِلّه",f:"الحمدلله",n:33},
+ {a:"سُبْحَانَ اللّه",f:"سبحان الله",n:33}
+];
+const KEY="tasbih-zahra-v1";
+let S={st:0,c:0,done:false,vib:true};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x.st==="number")S=Object.assign(S,x)}catch(e){}
+const $=id=>document.getElementById(id);
+const fa=n=>String(n).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const buzz=ms=>{if(!S.vib)return;try{if(window.AndroidBridge){AndroidBridge.vibrate([].concat(ms).join(","))}else if(navigator.vibrate){navigator.vibrate(ms)}}catch(e){}};
+function render(){
+  const s=steps[S.st];
+  $("dhikr").textContent=s.a;
+  $("fa").textContent=s.f+" ، "+fa(s.n)+" بار";
+  const shown=S.done?steps[2].n:S.c;
+  $("num").textContent=fa(shown);
+  $("of").textContent="از "+fa(s.n);
+  $("ring").setAttribute("stroke-dashoffset",S.done?0:540.4*(1-S.c/s.n));
+  for(let i=0;i<3;i++){$("s"+i).className=(S.done||i<S.st)?"ok":(i===S.st?"on":"")}
+  let t=0;for(let j=0;j<S.st;j++)t+=steps[j].n;t+=S.c;if(S.done)t=100;
+  $("total").textContent="مجموع: "+fa(t)+" از ۱۰۰";
+  $("vib").textContent="لرزش: "+(S.vib?"روشن":"خاموش");
+  if(S.done)$("msg").textContent="تسبیحات کامل شد. قبول باشد";
+}
+$("tap").onclick=()=>{
+  if(S.done)return;
+  S.c++;
+  if(S.c>=steps[S.st].n){
+    if(S.st<2){S.st++;S.c=0;$("msg").textContent="ذکر بعدی: "+steps[S.st].f;buzz([60,40,60])}
+    else{S.done=true;buzz([120,60,120,60,200])}
+  }else{$("msg").textContent="";buzz(12)}
+  save();render();
+};
+$("reset").onclick=()=>{S.st=0;S.c=0;S.done=false;$("msg").textContent="برای شمارش، روی دایره بزنید";save();render()};
+$("undo").onclick=()=>{
+  if(S.done){S.done=false;S.c=steps[2].n-1}
+  else if(S.c>0)S.c--;
+  else if(S.st>0){S.st--;S.c=steps[S.st].n-1}
+  $("msg").textContent="";save();render();
+};
+$("vib").onclick=()=>{S.vib=!S.vib;save();render();buzz(30)};
+if(!S.done&&S.st===0&&S.c===0)$("msg").textContent="برای شمارش، روی دایره بزنید";
+render();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
